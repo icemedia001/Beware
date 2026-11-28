@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beware — Survivor-Led Abuse Reporting &amp; Safety Registry</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="Beware Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>BEWARE</strong>
+          <small>Community Safety Registry</small>
+        </span>
+      </a>
+
+      <nav class="header-actions" aria-label="Primary actions">
+        <button type="button" class="btn btn-secondary blur-toggle" id="discreetBlurToggle" aria-pressed="false" title="Blur all photos for discreet browsing">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+          <span id="discreetBlurLabel">Discreet Blur: OFF</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="openModeratorBtn">
+          Moderator <span class="mod-badge" id="pendingBadge" hidden>0</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="openResourcesBtn">
+          Support &amp; Helplines
+        </button>
+        <button type="button" class="btn btn-primary" id="openReportBtn">
+          + Report an Abuser
+        </button>
+        <button type="button" class="btn btn-exit" id="quickExitBtn" title="Leave this page immediately (Shortcut: Escape twice)">
+          Quick Exit
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero-card" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow">Anonymous &bull; Survivor-Centered &bull; Community Protection</div>
+        <h1 id="hero-title">Speak out safely. Protect each other.</h1>
+        <p class="hero-desc">
+          Report individuals who have committed <strong>Assault</strong>, <strong>Rape</strong>, or <strong>Domestic Violence</strong>.
+          Add pictures, name, age, and supporting proof if you have it. Search by name, category, or picture to check for existing warnings.
+        </p>
+        <div class="danger-rule-callout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span>
+            <strong>Multi-Report Danger Alert:</strong> Anyone reported by <strong>multiple women (2+ independent reports)</strong> is automatically flagged as <span class="inline-danger-pill">HIGHLY DANGEROUS</span>.
+          </span>
+        </div>
+      </div>
+
+      <div class="stats-grid" aria-label="Registry Statistics">
+        <button type="button" class="stat-tile stat-danger" id="statDangerousBtn">
+          <span class="stat-value" id="statDangerousCount">0</span>
+          <span class="stat-label">Highly Dangerous</span>
+          <span class="stat-sub">Multiple independent reports</span>
+        </button>
+        <button type="button" class="stat-tile" id="statProfilesBtn">
+          <span class="stat-value" id="statProfilesCount">0</span>
+          <span class="stat-label">Reported Profiles</span>
+          <span class="stat-sub">Click to view all</span>
+        </button>
+        <div class="stat-tile stat-static">
+          <span class="stat-value" id="statReportsCount">0</span>
+          <span class="stat-label">Total Reports</span>
+          <span class="stat-sub">Anonymous survivor filings</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="search-panel" aria-label="Search and Filter Reports">
+      <div class="search-top-row">
+        <div class="search-input-wrap">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="search"
+            id="searchNameInput"
+            placeholder="Search by name, alias, or area..."
+            aria-label="Search by name, alias, or area"
+          >
+        </div>
+
+        <button type="button" class="btn btn-secondary" id="togglePictureSearchBtn" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          Search by Picture
+        </button>
+
+        <div class="sort-wrap">
+          <label for="genderFilterSelect" class="sr-only">Filter by gender</label>
+          <select id="genderFilterSelect" aria-label="Filter by gender">
+            <option value="ALL">All Genders</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Non-binary">Non-binary</option>
+            <option value="Transgender Male">Transgender Male</option>
+            <option value="Transgender Female">Transgender Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="sort-wrap">
+          <label for="sortSelect" class="sr-only">Sort results</label>
+          <select id="sortSelect" aria-label="Sort results">
+            <option value="risk">Highest Risk First</option>
+            <option value="recent">Most Recent</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-chips-row">
+        <div class="chip-group" role="group" aria-label="Filter by category">
+          <button type="button" class="chip active" data-category="ALL">All Categories</button>
+          <button type="button" class="chip" data-category="Assault">Assault</button>
+          <button type="button" class="chip" data-category="Rape">Rape</button>
+          <button type="button" class="chip" data-category="Domestic Violence">Domestic Violence</button>
+        </div>
+
+        <button type="button" class="chip chip-danger-filter" id="dangerousOnlyBtn" aria-pressed="false">
+          <span class="dot-danger" aria-hidden="true"></span>
+          Highly Dangerous Only
+        </button>
+      </div>
+
+      <!-- Search by Picture Panel -->
+      <div class="picture-search-drawer" id="pictureSearchDrawer" hidden>
+        <div class="picture-dropzone" id="pictureSearchDropzone" tabindex="0" role="button" aria-label="Upload or drop a picture to search">
+          <input type="file" id="pictureSearchInput" accept="image/*" hidden>
+          <div class="dropzone-empty" id="pictureDropzoneEmpty">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <div>
+              <strong>Drop a photo here or click to upload</strong>
+              <p>We analyze visual features locally in your browser to find matching faces or photos in the registry.</p>
+            </div>
+          </div>
+          <div class="dropzone-preview" id="pictureDropzonePreview" hidden>
+            <img id="pictureSearchPreviewImg" alt="Uploaded search photo preview">
+            <div class="preview-meta">
+              <strong id="pictureSearchStatus">Analyzing image...</strong>
+              <span id="pictureSearchSub">Comparing against all reported photos</span>
+              <div class="preview-actions">
+                <button type="button" class="btn btn-sm btn-secondary" id="changeSearchPicBtn">Choose Different Picture</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="clearPictureSearchBtn">Clear Picture Search</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="results-header" aria-live="polite">
+      <p id="resultsSummary">Loading reports...</p>
+      <button type="button" class="btn btn-link" id="resetFiltersBtn" hidden>Reset all filters</button>
+    </section>
+
+    <section class="profiles-grid" id="profilesGrid" aria-label="Reported individuals directory"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Beware</strong> is a community safety warning tool. If you are in immediate physical danger, call your local emergency number immediately.
+      </p>
+      <p class="footer-note">
+        Press <kbd>Esc</kbd> twice quickly to trigger Quick Exit at any time.
+      </p>
+    </div>
+  </footer>
+
+  <!-- File a Report Modal -->
+  <dialog id="reportDialog" class="modal modal-lg" aria-labelledby="reportModalTitle">
+    <form id="reportForm" class="modal-form" novalidate>
+      <div class="modal-header">
+        <div>
+          <h2 id="reportModalTitle">Report an Abuser</h2>
+          <p class="modal-subtitle">Your identity is never published. Reports help warn and protect others.</p>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="reportDialog" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="linkedProfileBanner" class="linked-banner" hidden>
+          <div>
+            <strong>Adding Report Against Existing Profile:</strong>
+            <span id="linkedProfileLabel"></span>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" id="unlinkProfileBtn">Switch to New Person</button>
+        </div>
+
+        <div id="formErrorBanner" class="alert-error" role="alert" hidden></div>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="repName">Abuser's Name <span class="req">*</span></label>
+            <input type="text" id="repName" name="name" required placeholder="Full name or commonly used name" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="repAge">Age <span class="req">*</span></label>
+            <input type="number" id="repAge" name="age" required min="14" max="110" placeholder="e.g. 32">
+          </div>
+          <div class="field">
+            <label for="repGender">Gender <span class="opt">(optional)</span></label>
+            <select id="repGender" name="gender">
+              <option value="">Prefer not to specify</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Non-binary">Non-binary</option>
+              <option value="Transgender Male">Transgender Male</option>
+              <option value="Transgender Female">Transgender Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" id="repGenderCustomWrap" hidden>
+          <label for="repGenderCustom">Specify Gender <span class="opt">(optional)</span></label>
+          <input type="text" id="repGenderCustom" placeholder="Enter gender identity">
+        </div>
+
+        <!-- Automatic Existing Profile Match Suggestion -->
+        <div id="matchSuggestionsBox" class="match-suggestions" hidden>
+          <p class="match-title">Possible existing record found — is this the same person?</p>
+          <p class="match-desc">Linking reports helps identify repeat offenders and marks them as <strong>HIGHLY DANGEROUS</strong>.</p>
+          <div id="matchSuggestionsList" class="match-list"></div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="repAliases">Known Aliases / Social Handles <span class="opt">(optional)</span></label>
+            <input type="text" id="repAliases" name="aliases" placeholder="e.g. Nickname, @handle">
+          </div>
+          <div class="field">
+            <label for="repLocation">City / Neighborhood <span class="opt">(optional)</span></label>
+            <input type="text" id="repLocation" name="locationHint" placeholder="e.g. Downtown, Northside">
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Category of What Was Done <span class="req">*</span> <small>(select all that apply)</small></span>
+          <div class="category-selector" role="group" aria-label="Abuse categories">
+            <label class="cat-option">
+              <input type="checkbox" name="categories" value="Assault">
+              <span class="cat-card">
+                <strong>Assault</strong>
+                <small>Physical attack, battery, non-consensual violence</small>
+              </span>
+            </label>
+            <label class="cat-option">
+              <input type="checkbox" name="categories" value="Rape">
+              <span class="cat-card">
+                <strong>Rape</strong>
+                <small>Sexual assault, non-consensual sexual act</small>
+              </span>
+            </label>
+            <label class="cat-option">
+              <input type="checkbox" name="categories" value="Domestic Violence">
+              <span class="cat-card">
+                <strong>Domestic Violence</strong>
+                <small>Intimate partner abuse, battery, coercive threats</small>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="repStatement">What Happened <span class="req">*</span></label>
+          <textarea id="repStatement" name="statement" rows="4" required placeholder="Describe what happened so others stay safe. Avoid sharing your own personal contact details."></textarea>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="repDate">Approximate Date <span class="opt">(optional, today or earlier)</span></label>
+            <input type="date" id="repDate" name="incidentDate">
+          </div>
+          <div class="field">
+            <label for="repAlias">Anonymous Survivor Alias <span class="opt">(optional)</span></label>
+            <input type="text" id="repAlias" name="reporterAlias" placeholder="Leave blank for Anonymous Survivor #">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="repPhotosInput">Pictures of the Abuser <span class="opt">(recommended)</span></label>
+            <div class="upload-box" id="repPhotosDropzone">
+              <input type="file" id="repPhotosInput" accept="image/*" multiple>
+              <p>Click or drop photos (PNG, JPG, WebP)</p>
+            </div>
+            <div id="repPhotosPreview" class="thumb-strip"></div>
+            <p class="field-hint" id="noPhotoHint">No picture? Use the description box below so others can still recognize them.</p>
+          </div>
+
+          <div class="field">
+            <label for="repProofsInput">Proof / Evidence Files <span class="opt">(if available)</span></label>
+            <div class="upload-box" id="repProofsDropzone">
+              <input type="file" id="repProofsInput" accept="image/*,.pdf,.txt,.mp3,.wav,.m4a" multiple>
+              <p>Screenshots, medical/police docs, audio, or PDFs</p>
+            </div>
+            <div id="repProofsPreview" class="file-list"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="repPhysical">Physical Appearance / Description <span class="opt">(especially if you cannot provide a picture)</span></label>
+          <textarea id="repPhysical" name="physicalDescription" rows="3" placeholder="If you don't have a photo, describe them here: height, build, skin tone, hair &amp; eye color, facial hair, scars, tattoos, glasses, usual clothing, vehicle, etc."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="repProofNote">Proof / Evidence Notes <span class="opt">(optional)</span></label>
+          <input type="text" id="repProofNote" name="proofNote" placeholder="e.g. Saved text messages, urgent care record, witness confirmation">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-dialog="reportDialog">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitReportBtn">Submit Anonymous Report</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Profile Detail Modal -->
+  <dialog id="detailDialog" class="modal modal-xl" aria-labelledby="detailNameTitle">
+    <div class="modal-header">
+      <div>
+        <div id="detailDangerHeader"></div>
+        <h2 id="detailNameTitle">Profile Details</h2>
+        <p id="detailMetaLine" class="modal-subtitle"></p>
+      </div>
+      <button type="button" class="icon-close" data-close-dialog="detailDialog" aria-label="Close profile details">&times;</button>
+    </div>
+
+    <div class="modal-body" id="detailBody"></div>
+
+    <div class="modal-footer detail-footer">
+      <button type="button" class="btn btn-ghost" id="detailDisputeBtn">Request Takedown / Dispute</button>
+      <div class="detail-footer-right">
+        <button type="button" class="btn btn-ghost" data-close-dialog="detailDialog">Close</button>
+        <button type="button" class="btn btn-danger" id="detailAddReportBtn">+ Report This Person Too</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Dispute / Takedown Request Modal -->
+  <dialog id="disputeDialog" class="modal" aria-labelledby="disputeTitle">
+    <form id="disputeForm" class="modal-form" novalidate>
+      <div class="modal-header">
+        <div>
+          <h2 id="disputeTitle">Request Takedown or Dispute</h2>
+          <p class="modal-subtitle" id="disputeProfileLabel">Submit a moderation review request for this listing.</p>
+        </div>
+        <button type="button" class="icon-close" data-close-dialog="disputeDialog" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="disputeErrorBanner" class="alert-error" role="alert" hidden></div>
+        <div class="field">
+          <label for="disputeReason">Reason <span class="req">*</span></label>
+          <select id="disputeReason" required>
+            <option value="Mistaken identity / Wrong photo">Mistaken identity / Wrong photo</option>
+            <option value="False or fabricated allegation">False or fabricated allegation</option>
+            <option value="Doxxing / Personal contact info exposed">Doxxing / Personal contact info exposed</option>
+            <option value="Duplicate profile">Duplicate profile</option>
+            <option value="Other legal or safety concern">Other legal or safety concern</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="disputeDetails">Details <span class="req">*</span></label>
+          <textarea id="disputeDetails" rows="4" required placeholder="Explain why this listing should be reviewed or removed."></textarea>
+        </div>
+        <div class="field">
+          <label for="disputeContact">Contact Reference <span class="opt">(optional)</span></label>
+          <input type="text" id="disputeContact" placeholder="Optional email or case reference for moderator follow-up">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-dialog="disputeDialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Submit Dispute</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Moderator Console Modal -->
+  <dialog id="moderatorDialog" class="modal modal-xl" aria-labelledby="moderatorTitle">
+    <div class="modal-header">
+      <div>
+        <h2 id="moderatorTitle">Moderator &amp; Safety Console</h2>
+        <p class="modal-subtitle">Review queued reports, resolve takedown disputes, and inspect audit logs.</p>
+      </div>
+      <button type="button" class="icon-close" data-close-dialog="moderatorDialog" aria-label="Close moderator console">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <div id="modLoginSection">
+        <form id="modLoginForm" class="mod-login-box">
+          <div id="modLoginError" class="alert-error" role="alert" hidden></div>
+          <div class="field">
+            <label for="modPasswordInput">Moderator Passcode</label>
+            <input type="password" id="modPasswordInput" required placeholder="Enter moderator passcode">
+          </div>
+          <button type="submit" class="btn btn-primary">Sign In to Moderator Console</button>
+        </form>
+      </div>
+
+      <div id="modDashboardSection" hidden>
+        <div class="mod-toolbar">
+          <label class="mod-setting-toggle">
+            <input type="checkbox" id="modRequireModerationToggle">
+            <span>Require moderator approval before new reports go public</span>
+          </label>
+          <button type="button" class="btn btn-sm btn-ghost" id="modLogoutBtn">Sign Out</button>
+        </div>
+
+        <div class="mod-tabs" role="tablist">
+          <button type="button" class="chip active" data-mod-tab="pending">Pending Reports (<span id="modPendingCount">0</span>)</button>
+          <button type="button" class="chip" data-mod-tab="disputes">Disputes (<span id="modDisputesCount">0</span>)</button>
+          <button type="button" class="chip" data-mod-tab="profiles">All Profiles</button>
+          <button type="button" class="chip" data-mod-tab="audit">Audit Log</button>
+        </div>
+
+        <div id="modTabContent" class="mod-tab-content"></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-dialog="moderatorDialog">Close</button>
+    </div>
+  </dialog>
+
+  <!-- Support & Helplines Modal -->
+  <dialog id="resourcesDialog" class="modal" aria-labelledby="resourcesTitle">
+    <div class="modal-header">
+      <div>
+        <h2 id="resourcesTitle">Survivor Support &amp; Safety Resources</h2>
+        <p class="modal-subtitle">Confidential help is available 24/7.</p>
+      </div>
+      <button type="button" class="icon-close" data-close-dialog="resourcesDialog" aria-label="Close support resources">&times;</button>
+    </div>
+    <div class="modal-body resources-body">
+      <div class="resource-card">
+        <h3>Immediate Danger</h3>
+        <p>If you are in immediate danger, call your local emergency services (<strong>911</strong> in US/Canada, <strong>999</strong> in UK, <strong>112</strong> in EU).</p>
+      </div>
+      <div class="resource-card">
+        <h3>National Domestic Violence Hotline (US)</h3>
+        <p>Call <strong>1-800-799-7233</strong> or text <strong>START</strong> to <strong>88788</strong>. Free, confidential, 24/7.</p>
+      </div>
+      <div class="resource-card">
+        <h3>RAINN National Sexual Assault Hotline (US)</h3>
+        <p>Call <strong>1-800-656-4673</strong> for free, confidential 24/7 support and local counseling referrals.</p>
+      </div>
+      <div class="resource-card">
+        <h3>Digital Safety Tips</h3>
+        <ul>
+          <li>Use private/incognito browsing if someone monitors your device.</li>
+          <li>Enable <strong>Discreet Blur</strong> in the top bar to obscure photos while browsing.</li>
+          <li>Click <strong>Quick Exit</strong> or press <kbd>Esc</kbd> twice to leave immediately.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" data-close-dialog="resourcesDialog">Close</button>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
