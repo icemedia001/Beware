@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { createApp } = require('../server');
+const { createApp } = require('../local-server');
 const { generatePortraitPNG } = require('../lib/imageHash');
 
 function makeTempEnv() {

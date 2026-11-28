@@ -2,14 +2,14 @@
   "name": "beware-safety-registry",
   "version": "1.0.0",
   "description": "Community safety and abuse reporting platform with multi-report danger alerts and visual picture search.",
-  "main": "server.js",
+  "main": "api/index.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "node local-server.js",
     "test": "node --test tests/store.test.js",
     "test:http": "node --test tests/api.test.js"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=20.0.0"
   },
   "dependencies": {
     "pg": "^8.23.1"

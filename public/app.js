@@ -288,8 +288,9 @@ async function loadProfiles() {
         })
       });
       data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Picture search failed.');
       const statsRes = await fetch('/api/stats');
-      data.stats = await statsRes.json();
+      data.stats = statsRes.ok ? await statsRes.json() : null;
     } else {
       const params = new URLSearchParams();
       if (state.q.trim()) params.set('q', state.q.trim());
@@ -300,6 +301,7 @@ async function loadProfiles() {
 
       const res = await fetch(`/api/profiles?${params.toString()}`);
       data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Unable to load reports.');
     }
 
     state.profiles = data.profiles || [];
@@ -309,7 +311,8 @@ async function loadProfiles() {
     }
     renderProfiles();
   } catch (err) {
-    profilesGrid.innerHTML = `<div class="empty-state">Unable to load reports right now. Please try refreshing.</div>`;
+    resultsSummary.textContent = 'Service setup required';
+    profilesGrid.innerHTML = `<div class="empty-state">${escapeHtml(err.message || 'Unable to load reports right now. Please try refreshing.')}</div>`;
   }
 }
 

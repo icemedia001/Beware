@@ -5,7 +5,7 @@ A survivor-centered web application for anonymously reporting abusers (pictures,
 ## Architecture
 
 - **Frontend:** Static HTML5, CSS3, and vanilla JS in `public/` (served via Vercel Edge CDN).
-- **API:** Stateless Node.js API router (`lib/router.js`) exposed via `api/index.js` on Vercel Serverless Functions (or `server.js` locally).
+- **API:** Stateless Node.js API router (`lib/router.js`) exposed via `api/index.js` on Vercel Serverless Functions (or `local-server.js` locally).
 - **Database & Persistence:**
   - **Production (Vercel + Neon):** Uses PostgreSQL (`pg`) via `DATABASE_URL` / `POSTGRES_URL` for profiles, reports, sanitized file storage, moderator sessions, rate limits, disputes, and audit logs.
   - **Local Development / Offline Tests:** Automatically falls back to built-in SQLite (`node:sqlite`) when `DATABASE_URL` is not set.
