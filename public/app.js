@@ -1005,6 +1005,14 @@ reportForm.addEventListener('submit', async (e) => {
     proofs: state.pendingProofs
   };
 
+  const serializedPayload = JSON.stringify(payload);
+  if (serializedPayload.length > 3.9 * 1024 * 1024) {
+    formErrorBanner.textContent =
+      'Total uploaded photos and proof files exceed the 3.9 MB request limit. Please upload fewer or smaller files.';
+    formErrorBanner.hidden = false;
+    return;
+  }
+
   const submitBtn = document.getElementById('submitReportBtn');
   submitBtn.disabled = true;
   submitBtn.textContent = 'Submitting...';
@@ -1013,7 +1021,7 @@ reportForm.addEventListener('submit', async (e) => {
     const res = await fetch('/api/reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: serializedPayload
     });
     const data = await res.json();
     if (!res.ok) {

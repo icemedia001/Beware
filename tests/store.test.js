@@ -5,37 +5,40 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { createDatabase } = require('../lib/db');
+const { createStore } = require('../lib/store');
+const { createPostgresStore } = require('../lib/postgresStore');
 const { generatePortraitPNG } = require('../lib/imageHash');
 const {
   detectMimeFromBuffer,
   stripJpegMetadata,
   stripPngMetadata,
-  sanitizeUploadedFile,
-  createRateLimiter
+  sanitizeUploadedFile
 } = require('../lib/fileSecurity');
 
-function makeTempStore(options = {}) {
+async function makeTempStore(options = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beware-store-'));
-  const store = createDatabase({
+  const store = createStore({
     dbPath: path.join(dir, 'test.db'),
     uploadsDir: path.join(dir, 'uploads'),
     requireModeration: options.requireModeration ?? false
   });
-  if (options.seed !== false) store.seedIfEmpty();
+  await store.init();
+  if (options.seed !== false) {
+    await store.seedIfEmpty();
+  }
   return {
     store,
-    cleanup: () => {
-      store.db.close();
+    cleanup: async () => {
+      await store.close();
       fs.rmSync(dir, { recursive: true, force: true });
     }
   };
 }
 
-test('seeded store marks multi-report abusers as HIGHLY DANGEROUS', () => {
-  const { store, cleanup } = makeTempStore({ seed: true });
+test('seeded store marks multi-report abusers as HIGHLY DANGEROUS', async () => {
+  const { store, cleanup } = await makeTempStore({ seed: true });
   try {
-    const profiles = store.listProfiles();
+    const profiles = await store.listProfiles();
     assert.ok(profiles.length >= 4);
 
     const marcus = profiles.find((p) => p.name === 'Marcus Vance');
@@ -50,12 +53,12 @@ test('seeded store marks multi-report abusers as HIGHLY DANGEROUS', () => {
     assert.equal(victor.isHighlyDangerous, false);
     assert.equal(victor.dangerStatus, 'REPORTED');
   } finally {
-    cleanup();
+    await cleanup();
   }
 });
 
-test('adding a second report from another woman flips person to HIGHLY DANGEROUS', () => {
-  const { store, cleanup } = makeTempStore({ seed: false, requireModeration: false });
+test('adding a second report from another woman flips person to HIGHLY DANGEROUS', async () => {
+  const { store, cleanup } = await makeTempStore({ seed: false, requireModeration: false });
   try {
     const portrait = generatePortraitPNG({
       skin: [220, 175, 145],
@@ -67,7 +70,7 @@ test('adding a second report from another woman flips person to HIGHLY DANGEROUS
     const photoDataUrl = `data:image/png;base64,${portrait.buffer.toString('base64')}`;
     const proofDataUrl = `data:text/plain;base64,${Buffer.from('Medical note #123').toString('base64')}`;
 
-    const first = store.createReport({
+    const first = await store.createReport({
       name: 'Owen Carter',
       age: 31,
       gender: 'Male',
@@ -87,16 +90,16 @@ test('adding a second report from another woman flips person to HIGHLY DANGEROUS
     assert.equal(first.profile.photos.length, 1);
     assert.equal(first.profile.reports[0].proofs.length, 1);
 
-    const byGender = store.listProfiles({ gender: 'Male' });
+    const byGender = await store.listProfiles({ gender: 'Male' });
     assert.equal(byGender.length, 1);
-    const byDesc = store.listProfiles({ q: 'eyebrow' });
+    const byDesc = await store.listProfiles({ q: 'eyebrow' });
     assert.equal(byDesc.length, 1);
 
-    const matches = store.findMatchingProfiles({ name: 'owen carter', age: 31 });
+    const matches = await store.findMatchingProfiles({ name: 'owen carter', age: 31 });
     assert.equal(matches.length, 1);
     assert.equal(matches[0].id, first.profile.id);
 
-    const second = store.createReport({
+    const second = await store.createReport({
       existingProfileId: first.profile.id,
       age: 31,
       categories: ['Rape'],
@@ -108,24 +111,24 @@ test('adding a second report from another woman flips person to HIGHLY DANGEROUS
     assert.equal(second.profile.dangerStatus, 'HIGHLY DANGEROUS');
     assert.deepEqual(second.profile.categories.sort(), ['Assault', 'Domestic Violence', 'Rape'].sort());
   } finally {
-    cleanup();
+    await cleanup();
   }
 });
 
-test('search by name, category, highly dangerous filter, and picture works accurately', () => {
-  const { store, cleanup } = makeTempStore({ seed: true });
+test('search by name, category, highly dangerous filter, and picture works accurately', async () => {
+  const { store, cleanup } = await makeTempStore({ seed: true });
   try {
-    const byName = store.listProfiles({ q: 'mercer' });
+    const byName = await store.listProfiles({ q: 'mercer' });
     assert.equal(byName.length, 1);
     assert.equal(byName[0].name, 'Daniel K. Mercer');
 
-    const byCategory = store.listProfiles({ category: 'Rape' });
+    const byCategory = await store.listProfiles({ category: 'Rape' });
     assert.ok(byCategory.length >= 2);
     for (const p of byCategory) {
       assert.ok(p.categories.includes('Rape'));
     }
 
-    const byDangerous = store.listProfiles({ dangerous: true });
+    const byDangerous = await store.listProfiles({ dangerous: true });
     assert.ok(byDangerous.length >= 2);
     for (const p of byDangerous) {
       assert.equal(p.isHighlyDangerous, true);
@@ -143,19 +146,19 @@ test('search by name, category, highly dangerous filter, and picture works accur
       beard: false
     });
 
-    const byPicture = store.searchByImage(targetPortrait.signature);
+    const byPicture = await store.searchByImage(targetPortrait.signature);
     assert.ok(byPicture.length >= 1);
     assert.equal(byPicture[0].name, 'Daniel K. Mercer');
     assert.equal(byPicture[0].matchScore, 100);
   } finally {
-    cleanup();
+    await cleanup();
   }
 });
 
-test('validation rejects future incident dates, missing category, invalid age, and short statement', () => {
-  const { store, cleanup } = makeTempStore({ seed: false, requireModeration: false });
+test('validation rejects future incident dates, missing category, invalid age, and short statement', async () => {
+  const { store, cleanup } = await makeTempStore({ seed: false, requireModeration: false });
   try {
-    assert.throws(
+    await assert.rejects(
       () =>
         store.createReport({
           name: 'Test Person',
@@ -167,7 +170,7 @@ test('validation rejects future incident dates, missing category, invalid age, a
     );
 
     const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    assert.throws(
+    await assert.rejects(
       () =>
         store.createReport({
           name: 'Future Test',
@@ -179,14 +182,14 @@ test('validation rejects future incident dates, missing category, invalid age, a
       (err) => err.statusCode === 400 && /future/i.test(err.message)
     );
   } finally {
-    cleanup();
+    await cleanup();
   }
 });
 
-test('moderation queue hides pending reports until approved, and disputes can remove profiles', () => {
-  const { store, cleanup } = makeTempStore({ seed: false, requireModeration: true });
+test('moderation queue hides pending reports until approved, and disputes can remove profiles', async () => {
+  const { store, cleanup } = await makeTempStore({ seed: false, requireModeration: true });
   try {
-    const queued = store.createReport({
+    const queued = await store.createReport({
       name: 'Queued Suspect',
       age: 35,
       gender: 'Male',
@@ -196,62 +199,150 @@ test('moderation queue hides pending reports until approved, and disputes can re
 
     assert.equal(queued.moderationStatus, 'pending');
     assert.equal(queued.profile, null);
-    assert.equal(store.listProfiles().length, 0);
+    assert.equal((await store.listProfiles()).length, 0);
 
-    const pending = store.listPendingReports();
+    const pending = await store.listPendingReports();
     assert.equal(pending.length, 1);
     assert.equal(pending[0].profileName, 'Queued Suspect');
 
-    store.moderateReport(queued.reportId, 'approved', 'mod-1', 'Verified report');
-    const published = store.listProfiles();
+    await store.moderateReport(queued.reportId, 'approved', 'mod-1', 'Verified report');
+    const published = await store.listProfiles();
     assert.equal(published.length, 1);
     assert.equal(published[0].name, 'Queued Suspect');
 
-    const dispute = store.submitDispute({
+    const dispute = await store.submitDispute({
       profileId: published[0].id,
       reason: 'Mistaken identity / Wrong photo',
       details: 'Disputing this profile because it uses the wrong individual.'
     });
-    assert.equal(store.listDisputes().length, 1);
+    assert.equal((await store.listDisputes()).length, 1);
 
-    store.resolveDispute(dispute.id, 'upheld_removed', 'mod-1', 'Removed after review');
-    assert.equal(store.listProfiles().length, 0);
-    assert.ok(store.listAuditLogs().length >= 4);
+    await store.resolveDispute(dispute.id, 'upheld_removed', 'mod-1', 'Removed after review');
+    assert.equal((await store.listProfiles()).length, 0);
+    assert.ok((await store.listAuditLogs()).length >= 4);
   } finally {
-    cleanup();
+    await cleanup();
   }
 });
 
-test('file security validates magic bytes, strips JPEG/PNG metadata, and enforces rate limits', () => {
-  // 1. Magic byte rejection for disguised binary/HTML
+test('DB-backed admin sessions and rate limits work across requests', async () => {
+  const { store, cleanup } = await makeTempStore({ seed: false });
+  try {
+    const token = await store.createAdminSession(60000);
+    assert.equal(await store.verifyAdminSession(token), true);
+    assert.equal(await store.verifyAdminSession('invalid-token'), false);
+
+    assert.equal((await store.checkRateLimit('ip:1', 2, 60000)).allowed, true);
+    assert.equal((await store.checkRateLimit('ip:1', 2, 60000)).allowed, true);
+    assert.equal((await store.checkRateLimit('ip:1', 2, 60000)).allowed, false);
+  } finally {
+    await cleanup();
+  }
+});
+
+test('postgresStore executes transactional writes and queries with mock Pool', async () => {
+  const executed = [];
+  const mockPool = {
+    async query(sql, params = []) {
+      executed.push({ sql: sql.trim(), params });
+      if (sql.includes("SELECT value FROM settings")) {
+        return { rows: [{ value: 'false' }] };
+      }
+      if (sql.includes('INSERT INTO rate_limits')) {
+        return { rows: [{ count: 1, reset_at: Date.now() + 60000 }] };
+      }
+      if (sql.includes('SELECT * FROM profiles WHERE id =')) {
+        return {
+          rows: [
+            {
+              id: 'p1',
+              name: 'Mock Person',
+              normalized_name: 'mock person',
+              aliases: '',
+              age: 30,
+              gender: 'Male',
+              location_hint: '',
+              physical_description: '',
+              moderation_status: 'approved',
+              created_at: '2026-01-01T00:00:00.000Z',
+              updated_at: '2026-01-01T00:00:00.000Z'
+            }
+          ]
+        };
+      }
+      if (sql.includes('FROM reports WHERE profile_id =')) {
+        return {
+          rows: [
+            {
+              id: 'r1',
+              profile_id: 'p1',
+              reporter_code: 'rep_1',
+              reporter_alias: 'Anon',
+              reported_age: 30,
+              categories_json: '["Assault"]',
+              statement: 'Mock statement text',
+              incident_date: '2026-01-01',
+              location_hint: '',
+              proof_note: '',
+              moderation_status: 'approved',
+              created_at: '2026-01-01T00:00:00.000Z'
+            }
+          ]
+        };
+      }
+      return { rows: [] };
+    },
+    async connect() {
+      return {
+        query: (sql, params) => mockPool.query(sql, params),
+        release: () => {}
+      };
+    },
+    async end() {}
+  };
+
+  const pgStore = createPostgresStore({ pool: mockPool, requireModeration: false });
+  const res = await pgStore.createReport({
+    name: 'Mock Person',
+    age: 30,
+    gender: 'Male',
+    categories: ['Assault'],
+    statement: 'Mock statement verifying transaction flow.'
+  });
+
+  assert.equal(res.moderationStatus, 'approved');
+  assert.ok(executed.some((e) => e.sql === 'BEGIN'));
+  assert.ok(executed.some((e) => e.sql === 'COMMIT'));
+  assert.equal((await pgStore.checkRateLimit('pg:1', 5, 60000)).allowed, true);
+  await pgStore.close();
+});
+
+test('file security validates magic bytes and strips JPEG/PNG metadata', () => {
   const fakeImg = `data:image/png;base64,${Buffer.from('<html><script>alert(1)</script></html>').toString('base64')}`;
   assert.throws(
     () => sanitizeUploadedFile(fakeImg, 'photo'),
     (err) => err.statusCode === 400
   );
 
-  // 2. JPEG APP1 (EXIF) + COM stripping
   const fakeExifPayload = Buffer.from('Exif\0\0GPS_LAT_SECRET');
   const app1Len = Buffer.alloc(2);
   app1Len.writeUInt16BE(fakeExifPayload.length + 2, 0);
   const fakeJpeg = Buffer.concat([
-    Buffer.from([0xff, 0xd8]), // SOI
-    Buffer.from([0xff, 0xe1]), // APP1 (EXIF)
+    Buffer.from([0xff, 0xd8]),
+    Buffer.from([0xff, 0xe1]),
     app1Len,
     fakeExifPayload,
-    Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x02, 0xff, 0xd9]) // SOS + EOI
+    Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x02, 0xff, 0xd9])
   ]);
   assert.equal(detectMimeFromBuffer(fakeJpeg), 'image/jpeg');
   const strippedJpeg = stripJpegMetadata(fakeJpeg);
   assert.equal(strippedJpeg.includes(Buffer.from('GPS_LAT_SECRET')), false);
 
-  // 3. PNG tEXt/eXIf chunk stripping
   const portrait = generatePortraitPNG({});
   const textPayload = Buffer.from('Author\0SecretLocation');
   const lenBuf = Buffer.alloc(4);
   lenBuf.writeUInt32BE(textPayload.length, 0);
   const textChunk = Buffer.concat([lenBuf, Buffer.from('tEXt'), textPayload, Buffer.alloc(4)]);
-  // Insert before IEND (last 12 bytes)
   const pngWithMeta = Buffer.concat([
     portrait.buffer.subarray(0, portrait.buffer.length - 12),
     textChunk,
@@ -259,10 +350,4 @@ test('file security validates magic bytes, strips JPEG/PNG metadata, and enforce
   ]);
   const strippedPng = stripPngMetadata(pngWithMeta);
   assert.equal(strippedPng.includes(Buffer.from('SecretLocation')), false);
-
-  // 4. Rate limiter
-  const rl = createRateLimiter();
-  assert.equal(rl.check('ip:1', 2, 60000).allowed, true);
-  assert.equal(rl.check('ip:1', 2, 60000).allowed, true);
-  assert.equal(rl.check('ip:1', 2, 60000).allowed, false);
 });
